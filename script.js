@@ -163,20 +163,48 @@
 
   // Countdown always targets the next local Christmas morning.
   const pad = n => String(n).padStart(2, '0');
+  const countdownWishWrap = document.getElementById('countdownWishWrap');
   function updateCountdown() {
-    const now = new Date(); let target = new Date(now.getFullYear(), 11, 25, 0, 0, 0);
-    if (now >= target) target = new Date(now.getFullYear() + 1, 11, 25, 0, 0, 0);
+    const now = new Date();
+    const christmasThisYear = new Date(now.getFullYear(), 11, 25, 0, 0, 0);
+    const christmasHasArrived = now >= christmasThisYear;
+
+    // Reveal the extra wish button after Christmas arrives. Keep it visible
+    // for the rest of the calendar year, then naturally reset for next season.
+    countdownWishWrap.hidden = !christmasHasArrived;
+
+    let target = christmasHasArrived
+      ? new Date(now.getFullYear() + 1, 11, 25, 0, 0, 0)
+      : christmasThisYear;
+
     const diff = Math.max(0, target - now);
     const days = Math.floor(diff / 86400000), hours = Math.floor(diff % 86400000 / 3600000), minutes = Math.floor(diff % 3600000 / 60000), seconds = Math.floor(diff % 60000 / 1000);
     document.getElementById('days').textContent = String(days).padStart(3, '0');
-    document.getElementById('hours').textContent = pad(hours); document.getElementById('minutes').textContent = pad(minutes); document.getElementById('seconds').textContent = pad(seconds);
-    document.getElementById('countdownMessage').textContent = days === 0 ? 'Christmas is almost here. Let the wonder begin.' : `${days} days until the most wonderful morning.`;
+    document.getElementById('hours').textContent = pad(hours);
+    document.getElementById('minutes').textContent = pad(minutes);
+    document.getElementById('seconds').textContent = pad(seconds);
+    document.getElementById('countdownMessage').textContent = christmasHasArrived
+      ? 'Christmas is here. Let the wonder begin.'
+      : days === 0
+        ? 'Christmas is almost here. Let the wonder begin.'
+        : `${days} days until the most wonderful morning.`;
   }
   updateCountdown(); setInterval(updateCountdown, 1000);
 
   const modal = document.getElementById('wishModal');
-  const openModal = () => { modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.getElementById('closeWish').focus(); burst(width / 2, height / 2, 30); };
-  const closeModal = () => { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); document.getElementById('wishButton').focus(); };
+  let lastWishTrigger = document.getElementById('wishButton');
+  const openModal = event => {
+    if (event && event.currentTarget) lastWishTrigger = event.currentTarget;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.getElementById('closeWish').focus();
+    burst(width / 2, height / 2, 30);
+  };
+  const closeModal = () => {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (lastWishTrigger) lastWishTrigger.focus();
+  };
   document.getElementById('wishButton').addEventListener('click', openModal);
   document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeModal));
   document.getElementById('closeWish').addEventListener('click', closeModal);
